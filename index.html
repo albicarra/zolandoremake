@@ -198,62 +198,73 @@
         cursor: pointer;
       }
 
-      /* ===== Parte visiva del pile ===== */
+      /* ===== Torcia sul tessuto ===== */
 
-      /* Ingrandimento della foto vera del prodotto */
-      .tessuto-zoom {
-        height: 120px;
+      /* Il palco: il pile al buio, illuminato da una torcia */
+      .torcia {
+        --x: 50%;
+        --y: 45%;
+        position: relative;
+        height: 230px;
         margin-top: 0.35rem;
+        overflow: hidden;
         border-radius: var(--bs-border-radius);
-        background-color: var(--bs-dark);
+        background: #0c0c0d;
+        cursor: none;
+        touch-action: pan-y; /* in verticale la pagina scorre */
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      /* Gli strati sovrapposti */
+      .torcia > div {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+
+      /* La foto vera del prodotto, ingrandita sul tessuto */
+      .torcia-pile {
+        filter: brightness(2) contrast(1.15);
+        background-color: #1a1a1c;
         background-image: url("https://corsi.mentaltoy.com/lezioni/lezione-05/felpa.webp");
         background-size: 450%;
         background-position: 42% 62%;
       }
 
-      /* Campione 3D del tessuto (three.js) */
-      .tessuto-3d {
-        position: relative;
-        height: 210px;
-        margin-top: 0.35rem;
-        overflow: hidden;
-        border-radius: var(--bs-border-radius);
-        background: radial-gradient(circle at 50% 30%, var(--bs-body-bg), var(--bs-secondary-bg));
-        touch-action: pan-y; /* in verticale la pagina scorre, in orizzontale si ruota */
-        cursor: grab;
+      /* Il buio: copre tutto tranne il cerchio della torcia */
+      .torcia-buio {
+        background: radial-gradient(circle 95px at var(--x) var(--y),
+          transparent 0, rgba(0, 0, 0, 0.35) 45%, rgba(0, 0, 0, 0.88) 100%);
       }
-      .tessuto-3d:active {
-        cursor: grabbing;
+
+      /* Sul pile la luce si spande morbida, senza un punto brillante */
+      .torcia-diffusa {
+        mix-blend-mode: screen;
+        background: radial-gradient(circle 90px at var(--x) var(--y),
+          rgba(255, 255, 255, 0.16), transparent 100%);
       }
-      .tessuto-3d canvas {
-        display: block;
-        width: 100%;
-        height: 100%;
-      }
-      .tessuto-3d-aiuto {
+
+      /* Suggerimento sopra il buio, sparisce quando l'utente muove la luce */
+      .torcia-aiuto {
         position: absolute;
-        left: 0.5rem;
+        left: 50%;
         bottom: 0.5rem;
+        transform: translateX(-50%);
+        white-space: nowrap;
         pointer-events: none;
+        transition: opacity 0.3s ease;
       }
-      .tessuto-3d-errore {
-        display: none;
+      .torcia.toccata .torcia-aiuto {
+        opacity: 0;
       }
-      .tessuto-3d.senza-3d {
-        display: grid;
-        place-items: center;
-        cursor: default;
-      }
-      .tessuto-3d.senza-3d .tessuto-3d-errore {
-        display: block;
-      }
-      .tessuto-3d.senza-3d .tessuto-3d-aiuto {
-        display: none;
-      }
+
       /* Tablet: il box è a tutta larghezza, il campione può essere più alto */
       @media (min-width: 768px) and (max-width: 991.98px) {
-        .tessuto-3d {
-          height: 280px;
+        .torcia {
+          height: 300px;
+        }
+        .torcia-pile {
+          background-size: 300%;
         }
       }
 
@@ -545,35 +556,25 @@
                 >
                   <div>
                     <div class="etichetta-scheda">
-                      <!-- Parte visiva: come appare davvero il tessuto -->
-                      <span class="voce-nome">Dal vivo</span>
+                      <!-- Torcia sul tessuto: la luce mostra che il nero è opaco -->
+                      <span class="voce-nome">Prova la luce</span>
                       <div
-                        class="tessuto-zoom"
+                        class="torcia"
+                        id="torcia"
                         role="img"
-                        aria-label="Ingrandimento della foto del prodotto: pile nero opaco con pelo corto"
-                      ></div>
-                      <p class="small text-secondary mt-1 mb-3">Ingrandimento della foto del prodotto.</p>
-
-                      <!-- Campione 3D: un pezzo di tessuto che ondeggia sotto la luce -->
-                      <span class="voce-nome">Campione 3D alla luce</span>
-                      <div
-                        class="tessuto-3d"
-                        id="tessuto-3d"
-                        role="img"
-                        aria-label="Campione 3D del pile: tessuto nero opaco che non riflette la luce"
+                        aria-label="Il pile di questo capo illuminato da una torcia: resta nero e opaco, senza riflessi"
                       >
-                        <span class="tessuto-3d-aiuto badge rounded-pill text-bg-light border">Trascina per ruotare</span>
-                        <span class="tessuto-3d-errore small text-secondary">Anteprima 3D non disponibile su questo dispositivo.</span>
+                        <div class="torcia-pile"></div>
+                        <div class="torcia-buio"></div>
+                        <div class="torcia-diffusa"></div>
+                        <span class="torcia-aiuto badge rounded-pill text-bg-light border">Muovi la luce sul tessuto</span>
                       </div>
-                      <div class="btn-group btn-group-sm w-100 mt-2" role="group" aria-label="Confronta la finitura del tessuto">
-                        <input type="radio" class="btn-check" name="finitura" id="fin-opaco" value="opaco" autocomplete="off" checked />
-                        <label class="btn btn-outline-dark" for="fin-opaco">Questo capo</label>
-                        <input type="radio" class="btn-check" name="finitura" id="fin-lucido" value="lucido" autocomplete="off" />
-                        <label class="btn btn-outline-dark" for="fin-lucido">Tessuto lucido</label>
-                      </div>
-                      <p class="mt-2 mb-3" id="finitura-testo" aria-live="polite">
-                        Il pelo del pile non riflette la luce: anche sulle pieghe il nero
-                        resta pieno e uniforme, senza riflessi.
+                      <p class="small text-secondary mt-1 mb-2">
+                        La foto vera del prodotto, ingrandita.
+                      </p>
+                      <p class="mb-3">
+                        Sotto la luce il pile resta nero pieno, senza riflessi: dal vivo
+                        il capo è <strong>opaco</strong>, non lucido.
                       </p>
 
                       <p>
@@ -854,183 +855,60 @@
       integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu"
       crossorigin="anonymous"
     ></script>
-    <!-- three.js: disegna il campione 3D del tessuto -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script>
-      // ===== Campione 3D del pile =====
+      // ===== Torcia sul tessuto =====
       (function () {
-        const box = document.getElementById("tessuto-3d");
-        const voce = box.closest(".voce");
-        const testo = document.getElementById("finitura-testo");
+        const palco = document.getElementById("torcia");
+        const voce = palco.closest(".voce");
         const fermo = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-        const finiture = {
-          opaco: {
-            testo: "Il pelo del pile non riflette la luce: anche sulle pieghe il nero resta pieno e uniforme, senza riflessi.",
-            etichetta: "Campione 3D del pile: tessuto nero opaco che non riflette la luce",
-          },
-          lucido: {
-            testo: "Così sarebbe un tessuto lucido: sulle pieghe compaiono riflessi chiari. Questo capo non è così.",
-            etichetta: "Campione 3D di confronto: tessuto nero lucido con riflessi chiari sulle pieghe",
-          },
-        };
-
-        let avviato = false;
-        let renderer, scena, camera, tessuto, base, materiali;
-        let aperto = false;
+        let ultimoTocco = 0;   // quando l'utente ha mosso la luce l'ultima volta
         let visibile = true;
-        let rotY = 0.35;
-        let rotX = -0.45;
+        let ciclo = null;
 
-        // Texture del pelo: tanti puntini chiari e scuri disegnati su un canvas
-        function texturePelo() {
-          const tela = document.createElement("canvas");
-          tela.width = tela.height = 256;
-          const ctx = tela.getContext("2d");
-          ctx.fillStyle = "#7a7a7a";
-          ctx.fillRect(0, 0, 256, 256);
-          for (let i = 0; i < 14000; i++) {
-            const g = 60 + Math.random() * 120;
-            ctx.fillStyle = `rgb(${g},${g},${g})`;
-            ctx.fillRect(Math.random() * 256, Math.random() * 256, 1.5, 1.5);
+        function luce(x, y) {
+          palco.style.setProperty("--x", x + "px");
+          palco.style.setProperty("--y", y + "px");
+        }
+
+        // La luce segue il mouse o il dito
+        function segui(e) {
+          const r = palco.getBoundingClientRect();
+          luce(e.clientX - r.left, e.clientY - r.top);
+          ultimoTocco = performance.now();
+          palco.classList.add("toccata");
+        }
+        palco.addEventListener("pointermove", segui);
+        palco.addEventListener("pointerdown", segui);
+
+        // Se nessuno la muove, la luce passeggia da sola sul tessuto
+        function passeggia(tempo) {
+          ciclo = requestAnimationFrame(passeggia);
+          if (!visibile || tempo - ultimoTocco < 2500) return;
+          palco.classList.remove("toccata");
+          const w = palco.clientWidth;
+          const h = palco.clientHeight;
+          const t = tempo / 1000;
+          luce(w * (0.5 + 0.36 * Math.sin(t * 0.7)), h * (0.48 + 0.14 * Math.sin(t * 1.3)));
+        }
+
+        new IntersectionObserver((voci) => {
+          visibile = voci[0].isIntersecting;
+        }).observe(palco);
+
+        // L'animazione gira solo con la voce aperta (e mai con "riduci movimento")
+        function aggiorna() {
+          const aperta = voce.classList.contains("aperta");
+          if (aperta && !fermo && !ciclo) {
+            ciclo = requestAnimationFrame(passeggia);
+          } else if (!aperta && ciclo) {
+            cancelAnimationFrame(ciclo);
+            ciclo = null;
           }
-          const tex = new THREE.CanvasTexture(tela);
-          tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-          tex.repeat.set(5, 3);
-          return tex;
+          // Con "riduci movimento" la luce resta ferma al centro
+          if (aperta && fermo) luce(palco.clientWidth / 2, palco.clientHeight * 0.45);
         }
-
-        function avvia() {
-          if (avviato) return;
-          avviato = true;
-          try {
-            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-          } catch (errore) {
-            box.classList.add("senza-3d");
-            return;
-          }
-          renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-          box.prepend(renderer.domElement);
-
-          scena = new THREE.Scene();
-          camera = new THREE.PerspectiveCamera(35, 1, 0.1, 50);
-
-          // Luci: una principale dall'alto a destra e una di riempimento
-          scena.add(new THREE.HemisphereLight(0xffffff, 0x404040, 0.7));
-          const luce = new THREE.DirectionalLight(0xffffff, 1.2);
-          luce.position.set(2, 3, 3);
-          scena.add(luce);
-          const riempimento = new THREE.DirectionalLight(0xffffff, 0.35);
-          riempimento.position.set(-3, -1, 2);
-          scena.add(riempimento);
-
-          const pelo = texturePelo();
-          materiali = {
-            // Pile: ruvidezza massima, niente riflessi, superficie a puntini
-            opaco: new THREE.MeshStandardMaterial({
-              color: 0x2b2c30, roughness: 1, metalness: 0,
-              map: pelo, bumpMap: pelo, bumpScale: 0.035, side: THREE.DoubleSide,
-            }),
-            // Confronto: superficie liscia con una vernice lucida sopra
-            lucido: new THREE.MeshPhysicalMaterial({
-              color: 0x16171a, roughness: 0.2, metalness: 0.1,
-              clearcoat: 1, clearcoatRoughness: 0.06, side: THREE.DoubleSide,
-            }),
-          };
-
-          const geometria = new THREE.PlaneGeometry(2.6, 1.7, 64, 42);
-          base = geometria.attributes.position.array.slice();
-          tessuto = new THREE.Mesh(geometria, materiali.opaco);
-          scena.add(tessuto);
-
-          ridimensiona();
-          new ResizeObserver(ridimensiona).observe(box);
-          new IntersectionObserver((voci) => {
-            visibile = voci[0].isIntersecting;
-          }).observe(box);
-          trascinamento();
-          requestAnimationFrame(disegna);
-        }
-
-        // Adatta tela e inquadratura alla larghezza del box
-        function ridimensiona() {
-          const w = box.clientWidth;
-          const h = box.clientHeight;
-          if (!w || !h) return;
-          renderer.setSize(w, h, false);
-          camera.aspect = w / h;
-          camera.position.z = Math.max(4.4, 6 / camera.aspect);
-          camera.updateProjectionMatrix();
-        }
-
-        // Onde morbide: sposta ogni punto del tessuto in profondità
-        function onde(t) {
-          const pos = tessuto.geometry.attributes.position;
-          for (let i = 0; i < pos.count; i++) {
-            const x = base[i * 3];
-            const y = base[i * 3 + 1];
-            pos.array[i * 3 + 2] =
-              0.13 * Math.sin(x * 2.2 + t * 1.2) +
-              0.08 * Math.sin(y * 3.0 + t * 0.8) +
-              0.04 * Math.sin((x + y) * 4.5 + t * 1.6);
-          }
-          pos.needsUpdate = true;
-          tessuto.geometry.computeVertexNormals();
-        }
-
-        let primoFotogramma = true;
-        function disegna(tempo) {
-          requestAnimationFrame(disegna);
-          if (!aperto || !visibile) return;
-          const t = fermo ? 0 : tempo / 1000;
-          if (!fermo || primoFotogramma) onde(t);
-          primoFotogramma = false;
-          tessuto.rotation.y = rotY + (fermo ? 0 : 0.15 * Math.sin(t * 0.4));
-          tessuto.rotation.x = rotX;
-          renderer.render(scena, camera);
-        }
-
-        // Trascinare con mouse o dito ruota il campione
-        function trascinamento() {
-          let inizio = null;
-          box.addEventListener("pointerdown", (e) => {
-            inizio = { x: e.clientX, y: e.clientY, rotY, rotX };
-            box.setPointerCapture(e.pointerId);
-          });
-          box.addEventListener("pointermove", (e) => {
-            if (!inizio) return;
-            const limite = (v, min, max) => Math.min(max, Math.max(min, v));
-            rotY = limite(inizio.rotY + ((e.clientX - inizio.x) / box.clientWidth) * 1.4, -0.9, 0.9);
-            rotX = limite(inizio.rotX + ((e.clientY - inizio.y) / box.clientHeight) * 1.5, -1.1, 0.4);
-          });
-          const fine = () => (inizio = null);
-          box.addEventListener("pointerup", fine);
-          box.addEventListener("pointercancel", fine);
-        }
-
-        // Pulsanti "Questo capo" / "Confronto"
-        document.querySelectorAll('input[name="finitura"]').forEach((scelta) => {
-          scelta.addEventListener("change", () => {
-            const f = finiture[scelta.value];
-            testo.textContent = f.testo;
-            box.setAttribute("aria-label", f.etichetta);
-            if (tessuto) tessuto.material = materiali[scelta.value];
-          });
-        });
-
-        if (!window.THREE) {
-          box.classList.add("senza-3d");
-          return;
-        }
-
-        // Il 3D parte solo quando la voce "Struttura del materiale" viene aperta
-        new MutationObserver(() => {
-          aperto = voce.classList.contains("aperta");
-          if (aperto) {
-            avvia();
-            if (renderer) ridimensiona();
-          }
-        }).observe(voce, { attributes: true, attributeFilter: ["class"] });
+        new MutationObserver(aggiorna).observe(voce, { attributes: true, attributeFilter: ["class"] });
       })();
     </script>
     <script>
