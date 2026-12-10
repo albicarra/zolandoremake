@@ -211,36 +211,50 @@
         background-position: 42% 62%;
       }
 
-      /* Scala delle finiture: opaco, satinato, lucido */
-      .finitura {
-        height: 44px;
+      /* Campione 3D del tessuto (three.js) */
+      .tessuto-3d {
+        position: relative;
+        height: 210px;
+        margin-top: 0.35rem;
+        overflow: hidden;
         border-radius: var(--bs-border-radius);
-        border: 2px solid transparent;
-        background-color: #1f2023;
+        background: radial-gradient(circle at 50% 30%, var(--bs-body-bg), var(--bs-secondary-bg));
+        touch-action: pan-y; /* in verticale la pagina scorre, in orizzontale si ruota */
+        cursor: grab;
       }
-      .finitura-opaca {
-        /* Puntini fitti e piatti: pelo che non riflette */
-        background-image:
-          radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.09) 0 1px, transparent 1.5px),
-          radial-gradient(circle at 70% 70%, rgba(255, 255, 255, 0.06) 0 1px, transparent 1.5px);
-        background-size: 5px 5px, 7px 7px;
+      .tessuto-3d:active {
+        cursor: grabbing;
       }
-      .finitura-satinata {
-        background-image: linear-gradient(115deg, transparent 25%, rgba(255, 255, 255, 0.16) 50%, transparent 75%);
+      .tessuto-3d canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
       }
-      .finitura-lucida {
-        background-image:
-          linear-gradient(115deg, transparent 38%, rgba(255, 255, 255, 0.55) 48%, rgba(255, 255, 255, 0.1) 54%, transparent 62%),
-          linear-gradient(180deg, rgba(255, 255, 255, 0.12), transparent 60%);
+      .tessuto-3d-aiuto {
+        position: absolute;
+        left: 0.5rem;
+        bottom: 0.5rem;
+        pointer-events: none;
       }
-      /* Le finiture che non sono quella del capo: campione nero pieno, scritta attenuata */
-      .finiture .col:not(.attuale) span {
-        color: var(--bs-secondary-color);
+      .tessuto-3d-errore {
+        display: none;
       }
-      .finiture .attuale .finitura {
-        border-color: var(--bs-dark);
-        outline: 2px solid var(--bs-body-bg);
-        outline-offset: -4px;
+      .tessuto-3d.senza-3d {
+        display: grid;
+        place-items: center;
+        cursor: default;
+      }
+      .tessuto-3d.senza-3d .tessuto-3d-errore {
+        display: block;
+      }
+      .tessuto-3d.senza-3d .tessuto-3d-aiuto {
+        display: none;
+      }
+      /* Tablet: il box è a tutta larghezza, il campione può essere più alto */
+      @media (min-width: 768px) and (max-width: 991.98px) {
+        .tessuto-3d {
+          height: 280px;
+        }
       }
 
       @media (prefers-reduced-motion: reduce) {
@@ -540,25 +554,26 @@
                       ></div>
                       <p class="small text-secondary mt-1 mb-3">Ingrandimento della foto del prodotto.</p>
 
-                      <span class="voce-nome">Effetto alla luce</span>
-                      <div class="finiture row row-cols-3 g-2 mt-0 text-center small">
-                        <div class="col attuale">
-                          <div class="finitura finitura-opaca" aria-hidden="true"></div>
-                          <span class="d-block fw-semibold mt-1">Opaco</span>
-                          <span class="badge text-bg-dark">questo capo</span>
-                        </div>
-                        <div class="col">
-                          <div class="finitura finitura-satinata" aria-hidden="true"></div>
-                          <span class="d-block mt-1">Satinato</span>
-                        </div>
-                        <div class="col">
-                          <div class="finitura finitura-lucida" aria-hidden="true"></div>
-                          <span class="d-block mt-1">Lucido</span>
-                        </div>
+                      <!-- Campione 3D: un pezzo di tessuto che ondeggia sotto la luce -->
+                      <span class="voce-nome">Campione 3D alla luce</span>
+                      <div
+                        class="tessuto-3d"
+                        id="tessuto-3d"
+                        role="img"
+                        aria-label="Campione 3D del pile: tessuto nero opaco che non riflette la luce"
+                      >
+                        <span class="tessuto-3d-aiuto badge rounded-pill text-bg-light border">Trascina per ruotare</span>
+                        <span class="tessuto-3d-errore small text-secondary">Anteprima 3D non disponibile su questo dispositivo.</span>
                       </div>
-                      <p class="mt-2 mb-3">
-                        Il pelo del pile non riflette la luce: il nero dal vivo è pieno e
-                        uniforme, senza riflessi lucidi.
+                      <div class="btn-group btn-group-sm w-100 mt-2" role="group" aria-label="Confronta la finitura del tessuto">
+                        <input type="radio" class="btn-check" name="finitura" id="fin-opaco" value="opaco" autocomplete="off" checked />
+                        <label class="btn btn-outline-dark" for="fin-opaco">Questo capo</label>
+                        <input type="radio" class="btn-check" name="finitura" id="fin-lucido" value="lucido" autocomplete="off" />
+                        <label class="btn btn-outline-dark" for="fin-lucido">Tessuto lucido</label>
+                      </div>
+                      <p class="mt-2 mb-3" id="finitura-testo" aria-live="polite">
+                        Il pelo del pile non riflette la luce: anche sulle pieghe il nero
+                        resta pieno e uniforme, senza riflessi.
                       </p>
 
                       <p>
@@ -839,6 +854,185 @@
       integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu"
       crossorigin="anonymous"
     ></script>
+    <!-- three.js: disegna il campione 3D del tessuto -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+      // ===== Campione 3D del pile =====
+      (function () {
+        const box = document.getElementById("tessuto-3d");
+        const voce = box.closest(".voce");
+        const testo = document.getElementById("finitura-testo");
+        const fermo = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+        const finiture = {
+          opaco: {
+            testo: "Il pelo del pile non riflette la luce: anche sulle pieghe il nero resta pieno e uniforme, senza riflessi.",
+            etichetta: "Campione 3D del pile: tessuto nero opaco che non riflette la luce",
+          },
+          lucido: {
+            testo: "Così sarebbe un tessuto lucido: sulle pieghe compaiono riflessi chiari. Questo capo non è così.",
+            etichetta: "Campione 3D di confronto: tessuto nero lucido con riflessi chiari sulle pieghe",
+          },
+        };
+
+        let avviato = false;
+        let renderer, scena, camera, tessuto, base, materiali;
+        let aperto = false;
+        let visibile = true;
+        let rotY = 0.35;
+        let rotX = -0.45;
+
+        // Texture del pelo: tanti puntini chiari e scuri disegnati su un canvas
+        function texturePelo() {
+          const tela = document.createElement("canvas");
+          tela.width = tela.height = 256;
+          const ctx = tela.getContext("2d");
+          ctx.fillStyle = "#7a7a7a";
+          ctx.fillRect(0, 0, 256, 256);
+          for (let i = 0; i < 14000; i++) {
+            const g = 60 + Math.random() * 120;
+            ctx.fillStyle = `rgb(${g},${g},${g})`;
+            ctx.fillRect(Math.random() * 256, Math.random() * 256, 1.5, 1.5);
+          }
+          const tex = new THREE.CanvasTexture(tela);
+          tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+          tex.repeat.set(5, 3);
+          return tex;
+        }
+
+        function avvia() {
+          if (avviato) return;
+          avviato = true;
+          try {
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+          } catch (errore) {
+            box.classList.add("senza-3d");
+            return;
+          }
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+          box.prepend(renderer.domElement);
+
+          scena = new THREE.Scene();
+          camera = new THREE.PerspectiveCamera(35, 1, 0.1, 50);
+
+          // Luci: una principale dall'alto a destra e una di riempimento
+          scena.add(new THREE.HemisphereLight(0xffffff, 0x404040, 0.7));
+          const luce = new THREE.DirectionalLight(0xffffff, 1.2);
+          luce.position.set(2, 3, 3);
+          scena.add(luce);
+          const riempimento = new THREE.DirectionalLight(0xffffff, 0.35);
+          riempimento.position.set(-3, -1, 2);
+          scena.add(riempimento);
+
+          const pelo = texturePelo();
+          materiali = {
+            // Pile: ruvidezza massima, niente riflessi, superficie a puntini
+            opaco: new THREE.MeshStandardMaterial({
+              color: 0x2b2c30, roughness: 1, metalness: 0,
+              map: pelo, bumpMap: pelo, bumpScale: 0.035, side: THREE.DoubleSide,
+            }),
+            // Confronto: superficie liscia con una vernice lucida sopra
+            lucido: new THREE.MeshPhysicalMaterial({
+              color: 0x16171a, roughness: 0.2, metalness: 0.1,
+              clearcoat: 1, clearcoatRoughness: 0.06, side: THREE.DoubleSide,
+            }),
+          };
+
+          const geometria = new THREE.PlaneGeometry(2.6, 1.7, 64, 42);
+          base = geometria.attributes.position.array.slice();
+          tessuto = new THREE.Mesh(geometria, materiali.opaco);
+          scena.add(tessuto);
+
+          ridimensiona();
+          new ResizeObserver(ridimensiona).observe(box);
+          new IntersectionObserver((voci) => {
+            visibile = voci[0].isIntersecting;
+          }).observe(box);
+          trascinamento();
+          requestAnimationFrame(disegna);
+        }
+
+        // Adatta tela e inquadratura alla larghezza del box
+        function ridimensiona() {
+          const w = box.clientWidth;
+          const h = box.clientHeight;
+          if (!w || !h) return;
+          renderer.setSize(w, h, false);
+          camera.aspect = w / h;
+          camera.position.z = Math.max(4.4, 6 / camera.aspect);
+          camera.updateProjectionMatrix();
+        }
+
+        // Onde morbide: sposta ogni punto del tessuto in profondità
+        function onde(t) {
+          const pos = tessuto.geometry.attributes.position;
+          for (let i = 0; i < pos.count; i++) {
+            const x = base[i * 3];
+            const y = base[i * 3 + 1];
+            pos.array[i * 3 + 2] =
+              0.13 * Math.sin(x * 2.2 + t * 1.2) +
+              0.08 * Math.sin(y * 3.0 + t * 0.8) +
+              0.04 * Math.sin((x + y) * 4.5 + t * 1.6);
+          }
+          pos.needsUpdate = true;
+          tessuto.geometry.computeVertexNormals();
+        }
+
+        let primoFotogramma = true;
+        function disegna(tempo) {
+          requestAnimationFrame(disegna);
+          if (!aperto || !visibile) return;
+          const t = fermo ? 0 : tempo / 1000;
+          if (!fermo || primoFotogramma) onde(t);
+          primoFotogramma = false;
+          tessuto.rotation.y = rotY + (fermo ? 0 : 0.15 * Math.sin(t * 0.4));
+          tessuto.rotation.x = rotX;
+          renderer.render(scena, camera);
+        }
+
+        // Trascinare con mouse o dito ruota il campione
+        function trascinamento() {
+          let inizio = null;
+          box.addEventListener("pointerdown", (e) => {
+            inizio = { x: e.clientX, y: e.clientY, rotY, rotX };
+            box.setPointerCapture(e.pointerId);
+          });
+          box.addEventListener("pointermove", (e) => {
+            if (!inizio) return;
+            const limite = (v, min, max) => Math.min(max, Math.max(min, v));
+            rotY = limite(inizio.rotY + ((e.clientX - inizio.x) / box.clientWidth) * 1.4, -0.9, 0.9);
+            rotX = limite(inizio.rotX + ((e.clientY - inizio.y) / box.clientHeight) * 1.5, -1.1, 0.4);
+          });
+          const fine = () => (inizio = null);
+          box.addEventListener("pointerup", fine);
+          box.addEventListener("pointercancel", fine);
+        }
+
+        // Pulsanti "Questo capo" / "Confronto"
+        document.querySelectorAll('input[name="finitura"]').forEach((scelta) => {
+          scelta.addEventListener("change", () => {
+            const f = finiture[scelta.value];
+            testo.textContent = f.testo;
+            box.setAttribute("aria-label", f.etichetta);
+            if (tessuto) tessuto.material = materiali[scelta.value];
+          });
+        });
+
+        if (!window.THREE) {
+          box.classList.add("senza-3d");
+          return;
+        }
+
+        // Il 3D parte solo quando la voce "Struttura del materiale" viene aperta
+        new MutationObserver(() => {
+          aperto = voce.classList.contains("aperta");
+          if (aperto) {
+            avvia();
+            if (renderer) ridimensiona();
+          }
+        }).observe(voce, { attributes: true, attributeFilter: ["class"] });
+      })();
+    </script>
     <script>
       // Voci della card "Composizione e istruzioni di lavaggio"
       const scheda = document.querySelector(".scheda-lavaggio");
